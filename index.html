@@ -52,6 +52,19 @@
       letter-spacing: 0.02em;
     }
 
+    /* Private portfolio link: pill sits outside the underline */
+    .private-link { display: inline-flex; align-items: center; gap: 6px; }
+    .pill {
+      display: inline-block;
+      padding: 0 6px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      font-size: 9px;
+      line-height: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
     /* Smiley */
     .smiley {
       display: inline-block;
@@ -250,6 +263,7 @@
       <a href="https://www.behance.net/mercedesbazan" target="_blank" rel="noopener">Behance</a>
       <a href="https://www.instagram.com/mechibaz" target="_blank" rel="noopener">Instagram</a>
       <a href="https://www.linkedin.com/in/mercedes-bazan-2021bb21/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="/work/" class="private-link" aria-label="Portfolio (private, password required)">Portfolio<span class="pill" aria-hidden="true">Private</span></a>
     </nav>
   </main>
 
