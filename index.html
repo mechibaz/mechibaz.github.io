@@ -104,6 +104,17 @@
     }
     .top time { font-variant-numeric: tabular-nums; margin-left: 0.875rem; }
 
+    /* Social links: bottom-left corner */
+    .social {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 2rem;
+      z-index: 2;
+      margin: 0;
+      gap: 1.25rem;
+      line-height: 1.6;
+    }
+
     /* Top-right links: About, Work */
     .corner {
       position: fixed;
@@ -278,7 +289,7 @@
     </div>
     <h1>Mercedes Bazan</h1>
     <a href="mailto:mechibaz@gmail.com">mechibaz@gmail.com</a>
-    <nav>
+    <nav class="social" aria-label="Elsewhere">
       <a href="https://www.behance.net/mercedesbazan" target="_blank" rel="noopener">Behance</a>
       <a href="https://www.instagram.com/mechibaz" target="_blank" rel="noopener">Instagram</a>
       <a href="https://www.linkedin.com/in/mercedes-bazan-2021bb21/" target="_blank" rel="noopener">LinkedIn</a>
