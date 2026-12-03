@@ -104,10 +104,10 @@
     }
     .top time { font-variant-numeric: tabular-nums; margin-left: 0.875rem; }
 
-    /* Social links: bottom-left corner */
+    /* Social links: top-left corner (bottom-left on phones, where the top is full) */
     .social {
       position: fixed;
-      bottom: 1.5rem;
+      top: 1.5rem;
       left: 2rem;
       z-index: 2;
       margin: 0;
@@ -128,6 +128,7 @@
     @media (max-width: 520px) {
       .top { text-align: left; left: 2rem; }
       .top time { display: none; }
+      .social { top: auto; bottom: 1.5rem; }
     }
 
     main, .top { position: relative; z-index: 1; }
