@@ -24,6 +24,12 @@
       --gap: clamp(16px, 1.67vw, 32px);
       --sans: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
       --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      /* Text sizes follow the Figma frame (1920 wide) and shrink with the window */
+      --t-label: clamp(10px, 0.73vw, 14px);
+      --t-body: clamp(12.5px, 0.94vw, 18px);
+      --t-name: clamp(13.5px, 1.04vw, 20px);
+      --t-small: clamp(11.5px, 0.83vw, 16px);
+      --t-gap: clamp(10px, 1.04vw, 20px);
     }
     html { background: #fff; }
     body {
@@ -36,7 +42,7 @@
 
     .label {
       font-family: var(--mono);
-      font-size: 14px;
+      font-size: var(--t-label);
       line-height: 1.35;
       letter-spacing: 0.02em;
       color: var(--muted);
@@ -74,16 +80,16 @@
     .about { grid-column: 1; grid-row: 2; margin-top: clamp(64px, 17vh, 184px); }
     .education { grid-column: 2; grid-row: 2; margin-top: clamp(64px, 17vh, 184px); }
     .contact { grid-column: 1; grid-row: 3; align-self: end; }
-    .about .label, .education .label, .contact .label { margin-bottom: 20px; }
-    .about p { max-width: 424px; font-size: 18px; line-height: 1.35; }
-    .education strong, .contact strong { display: block; font-size: 20px; font-weight: 500; line-height: 1.35; }
-    .education p { font-size: 16px; line-height: 1.35; }
-    .education .unit { margin-top: 44px; }
-    .jobs { list-style: none; font-size: 16px; line-height: 1.35; }
-    .jobs li + li { margin-top: 8px; }
-    .jobs b { font-size: 18px; font-weight: 500; margin-right: 6px; }
+    .about .label, .education .label, .contact .label { margin-bottom: var(--t-gap); }
+    .about p { max-width: 23.5em; font-size: var(--t-body); line-height: 1.35; }
+    .education strong, .contact strong { display: block; font-size: var(--t-name); font-weight: 500; line-height: 1.35; }
+    .education p { font-size: var(--t-small); line-height: 1.35; }
+    .education .unit { margin-top: calc(var(--t-gap) * 2.2); }
+    .jobs { list-style: none; font-size: var(--t-small); line-height: 1.35; }
+    .jobs li + li { margin-top: 0.5em; }
+    .jobs b { font-size: var(--t-body); font-weight: 500; margin-right: 0.35em; }
     .jobs span { color: var(--muted); }
-    .contact span { display: block; font-size: 16px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+    .contact span { display: block; font-size: var(--t-small); line-height: 1.35; color: var(--muted); margin-top: 2px; }
     .portrait {
       grid-column: 3;
       grid-row: 1 / 4;
@@ -143,6 +149,7 @@
     }
 
     @media (max-width: 900px) {
+      :root { --t-label: 13px; --t-body: 17px; --t-name: 19px; --t-small: 15px; --t-gap: 16px; }
       .cv { grid-template-columns: 1fr 1fr; grid-template-rows: none; min-height: 0; row-gap: 56px; }
       .headline { grid-column: 1 / -1; margin-top: 72px; }
       .portrait { grid-column: 1 / -1; grid-row: auto; margin-top: 0; max-width: 480px; max-height: none; justify-self: start; }
