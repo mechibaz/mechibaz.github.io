@@ -56,7 +56,11 @@
       padding: var(--pad) var(--pad) 0;
     }
     .bar a:hover { color: var(--blue); }
-    .links { display: flex; gap: 1.25rem; }
+    .links { display: flex; align-items: center; gap: 1.5rem; }
+    .close { display: grid; place-items: center; width: 44px; height: 44px; margin: -14px -12px -14px 0; color: var(--ink); }
+    .close svg { width: 20px; height: 20px; overflow: visible; transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+    .close path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+    .close:hover svg, .close:focus-visible svg { transform: rotate(90deg); }
 
     /* CV: three equal columns, the deck's 1920 grid (64 · 576 · 32 · 576 · 32 · 576 · 64) */
     .cv {
@@ -168,8 +172,8 @@
   <header class="bar">
     <span class="label">[About]</span>
     <nav class="label links">
-      <a href="/">Mercedes Bazan</a>
       <a href="/work/">Work</a>
+      <a class="close" href="/" aria-label="Close, back to home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16"/></svg></a>
     </nav>
   </header>
 
@@ -256,6 +260,8 @@
     }
     pic.addEventListener('focus', () => { if (!touch) start(); });
     pic.addEventListener('blur', stop);
+    // Esc goes back home, like closing the page
+    addEventListener('keydown', e => { if (e.key === 'Escape') location.href = '/'; });
     // Phones have no hover: tap to toggle
     if (touch) pic.addEventListener('click', () => (pic.classList.contains('on') ? stop : start)());
   }
