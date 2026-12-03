@@ -111,7 +111,7 @@
     }
 
 
-    /* Hover: photo goes blue, a blue smiley lands on the face */
+    /* Hover: photo goes blue and small smileys keep popping up on it */
     .portrait { position: relative; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
     .portrait::after {
       content: "";
@@ -123,21 +123,22 @@
       transition: opacity 0.35s ease;
       pointer-events: none;
     }
-    .face {
+    .portrait.on::after { opacity: 1; }
+    .pop {
       position: absolute;
-      left: 55%;
-      top: 40%;
-      width: 30%;
+      width: var(--s, 40px);
+      height: var(--s, 40px);
+      margin: calc(var(--s, 40px) / -2) 0 0 calc(var(--s, 40px) / -2);
       overflow: visible;
-      transform: translate(-50%, -50%) scale(0) rotate(-20deg);
-      transition: transform 0.45s cubic-bezier(.34,1.56,.64,1);
       pointer-events: none;
       z-index: 1;
+      transform: scale(0) rotate(var(--r, 0deg));
+      transition: transform 0.4s cubic-bezier(.34,1.56,.64,1);
     }
-    .face * { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-    .face circle { fill: var(--blue); }
-    .portrait:hover::after, .portrait:focus-visible::after, .portrait.on::after { opacity: 1; }
-    .portrait:hover .face, .portrait:focus-visible .face, .portrait.on .face { transform: translate(-50%, -50%) scale(1) rotate(-6deg); }
+    .pop.in { transform: scale(1) rotate(var(--r, 0deg)); }
+    .pop.out { transform: scale(0) rotate(var(--r, 0deg)); transition-duration: 0.25s; transition-timing-function: ease-in; }
+    .pop * { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .pop circle { fill: var(--blue); }
 
     /* Rise in, in reading order */
     .rise { opacity: 0; transform: translateY(16px); animation: rise 0.8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0ms); }
@@ -204,22 +205,59 @@
 
       <figure class="portrait rise" style="--d:500ms" tabindex="0">
         <img src="portrait.webp" alt="Portrait of Mercedes Bazan" width="800" height="800">
-        <svg class="face" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="44" />
-          <path d="M31 45 a4.5 4.5 0 0 1 9 0" />
-          <path d="M60 45 a4.5 4.5 0 0 1 9 0" />
-          <path d="M50 36.5 L57.5 52 L50 52" />
-          <path d="M25 56 C27 86, 73 86, 75 56" />
-        </svg>
       </figure>
     </section>
 
   </main>
 
   <script>
-    // Phones have no hover: tap the photo to toggle
+  {
+    // Hover the photo: it turns blue and small smileys keep popping up on it.
     const pic = document.querySelector('.portrait');
-    pic.addEventListener('click', () => pic.classList.toggle('on'));
+    const face = '<circle cx="50" cy="50" r="44"/><path d="M31 45 a4.5 4.5 0 0 1 9 0"/><path d="M60 45 a4.5 4.5 0 0 1 9 0"/><path d="M50 36.5 L57.5 52 L50 52"/><path d="M25 56 C27 86, 73 86, 75 56"/>';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const MAX = 16;
+    let timer = null;
+
+    function spawn() {
+      const live = pic.querySelectorAll('.pop:not(.out)');
+      if (live.length >= MAX) { const old = live[0]; old.classList.add('out'); setTimeout(() => old.remove(), 300); }
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('class', 'pop');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = face;
+      svg.style.setProperty('--s', Math.round(pic.clientWidth * (0.06 + Math.random() * 0.07)) + 'px');
+      svg.style.setProperty('--r', Math.round(Math.random() * 50 - 25) + 'deg');
+      svg.style.left = (8 + Math.random() * 84) + '%';
+      svg.style.top = (8 + Math.random() * 84) + '%';
+      pic.appendChild(svg);
+      requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('in')));
+    }
+    function start() {
+      if (pic.classList.contains('on')) return;
+      pic.classList.add('on');
+      for (let i = 0; i < (still ? 10 : 3); i++) spawn();
+      if (!still) timer = setInterval(spawn, 180);
+    }
+    function stop() {
+      clearInterval(timer); timer = null;
+      pic.classList.remove('on');
+      pic.querySelectorAll('.pop').forEach((el, i) => {
+        setTimeout(() => el.classList.add('out'), i * 25);
+        setTimeout(() => el.remove(), i * 25 + 300);
+      });
+    }
+    const touch = matchMedia('(hover: none)').matches;
+    if (!touch) {
+      pic.addEventListener('mouseenter', start);
+      pic.addEventListener('mouseleave', stop);
+    }
+    pic.addEventListener('focus', () => { if (!touch) start(); });
+    pic.addEventListener('blur', stop);
+    // Phones have no hover: tap to toggle
+    if (touch) pic.addEventListener('click', () => (pic.classList.contains('on') ? stop : start)());
+  }
   </script>
 </body>
 </html>
