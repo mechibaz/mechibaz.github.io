@@ -49,10 +49,10 @@
       font-weight: 400;
     }
 
-    /* Top bar: [About] on the left like the deck's [CV], home link on the right */
+    /* Top bar: Work and close on the right */
     .bar {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       padding: var(--pad) var(--pad) 0;
     }
     .bar a:hover { color: var(--blue); }
@@ -170,7 +170,6 @@
 </head>
 <body>
   <header class="bar">
-    <span class="label">[About]</span>
     <nav class="label links">
       <a href="/work/">Work</a>
       <a class="close" href="/" aria-label="Close, back to home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16"/></svg></a>
