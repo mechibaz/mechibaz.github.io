@@ -104,6 +104,21 @@
     }
     .top time { font-variant-numeric: tabular-nums; margin-left: 0.875rem; }
 
+    /* Top-right links: About, Work */
+    .corner {
+      position: fixed;
+      top: 1.5rem;
+      right: 2rem;
+      z-index: 2;
+      margin: 0;
+      gap: 1.25rem;
+      line-height: 1.6;
+    }
+    @media (max-width: 520px) {
+      .top { text-align: left; left: 2rem; }
+      .top time { display: none; }
+    }
+
     main, .top { position: relative; z-index: 1; }
     .top { position: fixed; }
     .bouncer {
@@ -240,6 +255,10 @@
   <header class="top">
     <span>San Francisco, CA</span><time id="clock"></time>
   </header>
+  <nav class="corner" aria-label="Site">
+    <a href="/about/">About</a>
+    <a href="/work/" class="private-link" aria-label="Work (private, password required)">Work<span class="pill" aria-hidden="true">Private</span></a>
+  </nav>
 
   <main>
     <div class="smiley-wrap" id="smileyWrap">
@@ -263,7 +282,6 @@
       <a href="https://www.behance.net/mercedesbazan" target="_blank" rel="noopener">Behance</a>
       <a href="https://www.instagram.com/mechibaz" target="_blank" rel="noopener">Instagram</a>
       <a href="https://www.linkedin.com/in/mercedes-bazan-2021bb21/" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="/work/" class="private-link" aria-label="Portfolio (private, password required)">Portfolio<span class="pill" aria-hidden="true">Private</span></a>
     </nav>
   </main>
 
