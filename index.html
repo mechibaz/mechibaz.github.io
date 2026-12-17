@@ -460,7 +460,28 @@
       var RARE3D = ['letters3d', 'shapes3d']; // rare: ~4% of visits, or unlocked by staying a while
       function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
       var forced = params.get('mode'), mode, palette = null, xl = false;
-      if (LEGACY[forced]) {
+
+      // Holidays, by the visitor's own calendar. Every visit on these days gets the holiday version.
+      // Dec 24 + 25: snowman parts and Christmas balls. Dec 31 + Jan 1: the digits of the new year.
+      // Preview any day with ?mode=christmas or ?mode=newyear (palette and size work too)
+      var XMAS = { // snow = snowballs, accent = hat, carrot, scarf...
+        pool:  { snow: '#efebe3', accent: '#000000' },
+        smoke: { snow: '#efebe3', accent: '#1f3dff' },
+        paper: { snow: '#1f3dff', accent: '#000000' }
+      };
+      var today = new Date(), monthDay = (today.getMonth() + 1) * 100 + today.getDate();
+      var holiday = forced === 'christmas' || forced === 'newyear' ? forced
+        : forced ? null
+        : monthDay === 1224 || monthDay === 1225 ? 'christmas'
+        : monthDay === 1231 || monthDay === 101 ? 'newyear' : null;
+      var newYear = String(today.getFullYear() + (today.getMonth() > 5 ? 1 : 0));
+
+      if (holiday) {
+        mode = holiday === 'christmas' ? 'christmas' : 'letters';
+        var names = holiday === 'christmas' ? Object.keys(XMAS) : PNAMES;
+        palette = names.indexOf(params.get('palette')) >= 0 ? params.get('palette') : pick(names);
+        xl = params.has('size') ? params.get('size') === 'xl' : Math.random() < 0.3;
+      } else if (LEGACY[forced]) {
         mode = LEGACY[forced][0]; palette = LEGACY[forced][1]; xl = LEGACY[forced][2];
       } else {
         mode = FAMILIES.concat(RARE3D).indexOf(forced) >= 0 ? forced : (Math.random() < 0.04 ? pick(RARE3D) : pick(FAMILIES));
@@ -491,7 +512,7 @@
       }
       function capFor() {
         if (xl) return mode === 'letters' ? 10 : mode === 'shapes' ? 7 : 9;
-        return mode === 'shapes' ? 40 : 48;
+        return mode === 'shapes' || mode === 'christmas' ? 40 : 48;
       }
 
       var BLUE = '#1f3dff';
@@ -559,12 +580,15 @@
       }
 
       // ---------- 2. Falling MECHIBAZ letters ----------
-      var LETTERS = 'MECHIBAZ'.split('');
+      var LETTERS = (holiday === 'newyear' ? newYear : 'MECHIBAZ').split('');
+      var steady = [];
       function dropLetters(xl, chars) {
         getPhysics().then(function (P) {
           if (P.items.length >= capFor()) return;
           var size = xl ? Math.max(200, Math.min(innerWidth * 0.42, innerHeight * 0.75, 620)) : Math.max(60, Math.min(innerWidth * 0.125, 175));
-          var batch = chars || (xl ? LETTERS.slice((clicks - 1) * 2 % 8, (clicks - 1) * 2 % 8 + 2) : LETTERS);
+          var batch = chars || (xl ? LETTERS.slice((clicks - 1) * 2 % LETTERS.length, (clicks - 1) * 2 % LETTERS.length + 2) : LETTERS);
+          steady.splice(0).forEach(function (q) { P.M.Body.setInertia(q.body, q.inertia); });
+          var inOrder = holiday === 'newyear' && clicks === 1 && !xl; // first click lands as a readable year
           batch.forEach(function (ch, i) {
             setTimeout(function () {
               var el = document.createElement('div');
@@ -574,11 +598,17 @@
               P.layer.appendChild(el);
               var w = el.offsetWidth, h = el.offsetHeight;
               var x = innerWidth / 2 + (Math.random() - 0.5) * Math.max(0, innerWidth - w);
+              if (inOrder) x = innerWidth / 2 + (i - (batch.length - 1) / 2) * size * 0.74;
               var body = P.M.Bodies.rectangle(x, -h - Math.random() * 120, w, h * 0.78, {
                 restitution: 0.15, friction: 0.6, density: 0.002, chamfer: { radius: 4 }
               });
-              P.M.Body.setAngle(body, (Math.random() - 0.5) * 0.8);
-              P.M.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.08);
+              P.M.Body.setAngle(body, (Math.random() - 0.5) * (inOrder ? 0.05 : 0.8));
+              if (inOrder) { // stay upright until the next click knocks them around
+                body.restitution = 0;
+                steady.push({ body: body, inertia: body.inertia });
+                P.M.Body.setInertia(body, Infinity);
+              }
+              P.M.Body.setAngularVelocity(body, inOrder ? 0 : (Math.random() - 0.5) * 0.08);
               P.add(body, el, w / 2, h / 2);
             }, i * 70);
           });
@@ -678,6 +708,77 @@
         dropShape(false);
         dropDisc(false);
         if (clicks === 1) { dropShape(false); dropDisc(false); }
+      }
+
+      // ---------- Christmas: snowman parts + Christmas balls ----------
+      // Each piece is drawn on a small grid (w x h) and scaled by "size". "hit" is its physics outline on the
+      // same grid: ['c', cx, cy, r] circle, ['r', cx, cy, w, h, angle] rectangle, ['p', [x, y]...] convex polygon.
+      function xmasPiece(kind) {
+        var C = XMAS[palette], A = C.accent, S = C.snow, B = PALETTES[palette].bg;
+        function line(d, color, width) {
+          return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round"/>';
+        }
+        function dot(x, y, r, color) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + color + '"/>'; }
+        if (kind === 'head') return { w: 100, h: 100, size: 0.95, upright: true, hit: [['c', 50, 50, 50]],
+          art: dot(50, 50, 50, S) + line('M29 41 a5 5 0 0 1 10 0', B, 3.6) + line('M61 41 a5 5 0 0 1 10 0', B, 3.6) +
+            line('M27 61 C31 83, 69 83, 73 61', B, 3.6) + '<path d="M47 46 Q42 52 47 58 L82 55 Z" fill="' + A + '"/>' };
+        if (kind === 'body') return { w: 100, h: 100, size: 1.2, upright: true, hit: [['c', 50, 50, 50]],
+          art: dot(50, 50, 50, S) + dot(50, 26, 5, A) + dot(50, 48, 5, A) + dot(50, 70, 5, A) };
+        if (kind === 'base') return { w: 100, h: 100, size: 1.3, hit: [['c', 50, 50, 50]], art: dot(50, 50, 50, S) };
+        if (kind === 'hat') return { w: 100, h: 78, size: 0.95, upright: true, hit: [['r', 50, 33, 60, 66, 0], ['r', 50, 71, 100, 14, 0]],
+          art: '<path d="M18 0 H82 L78 64 H94 Q100 64 100 71 Q100 78 94 78 H6 Q0 78 0 71 Q0 64 6 64 H22 Z" fill="' + A + '"/>' +
+            '<path d="M21 44 H79 L78 58 H22 Z" fill="' + S + '"/>' };
+        if (kind === 'carrot') return { w: 100, h: 34, size: 0.8, hit: [['p', [3, 4], [12, 0], [100, 20], [12, 34], [2, 28]]],
+          art: '<path d="M10 0 Q-6 17 10 34 Q50 33 100 20 Q56 4 10 0 Z" fill="' + A + '"/>' +
+            line('M24 4 L27 14', B, 2.4) + line('M42 30 L40 20', B, 2.4) + line('M58 9 L60 16', B, 2.4) };
+        if (kind === 'branch') return { w: 120, h: 70, size: 1, hit: [['r', 60, 43, 116, 8, -0.16], ['r', 95, 20, 34, 7, -0.95], ['r', 82, 52, 26, 7, 0.75]],
+          art: line('M5 52 L60 43 L115 34', A, 7) + line('M86 38 L104 7', A, 6) + line('M72 42 L92 62', A, 6) };
+        if (kind === 'scarf') return { w: 150, h: 46, size: 0.95, hit: [['r', 38, 18, 76, 28, 0.16], ['r', 112, 28, 76, 28, 0.16]],
+          art: '<path d="M14 2 C50 -6, 92 34, 136 14 V44 C92 62, 50 22, 14 32 Z" fill="' + A + '"/>' +
+            [5, 12, 19, 26].map(function (y) { return line('M15 ' + y + ' H3', A, 4) + line('M135 ' + (y + 13) + ' H147', A, 4); }).join('') +
+            line('M30 3 V29', S, 5) + line('M42 5 V31', S, 5) + line('M108 23 V47', S, 5) + line('M120 21 V46', S, 5) };
+        // Christmas balls: five patterns, in either color
+        var flip = Math.random() < 0.5, F = flip ? S : A, I = flip ? A : S, deco = '';
+        if (kind === 'ballStripes') deco = '<path d="M1.6 61 A50 50 0 0 1 4 51 H96 A50 50 0 0 1 98.4 61 Z M0.4 78 H99.6 A50 50 0 0 1 97 89 H3 A50 50 0 0 1 0.4 78 Z" fill="' + I + '"/>';
+        else if (kind === 'ballZigzag') deco = line('M3 78 L18 62 L34 78 L50 62 L66 78 L82 62 L97 78', I, 7);
+        else if (kind === 'ballStar') deco = '<path d="' + starPath(50, 72, 32, 13, 6) + '" fill="' + I + '"/>';
+        else if (kind === 'ballDots') deco = [[50, 72], [26, 58], [74, 58], [26, 86], [74, 86], [50, 44], [50, 100]].map(function (q) { return dot(q[0], q[1], 6, I); }).join('');
+        else deco = line('M31 66 a4.5 4.5 0 0 1 9 0', I, 3.6) + line('M60 66 a4.5 4.5 0 0 1 9 0', I, 3.6) + line('M50 57.5 L57.5 73 L50 73', I, 3.6) + line('M25 77 C27 107, 73 107, 75 77', I, 3.6);
+        return { w: 100, h: 122, size: 0.62 + Math.random() * 0.22, hit: [['c', 50, 72, 50], ['r', 50, 18, 24, 14, 0], ['c', 50, 7, 6]],
+          art: dot(50, 72, 50, F) + deco + '<rect x="37" y="13" width="26" height="14" rx="2" fill="' + I + '"/>' + line('M50 13 C42 8, 44 2.5, 50 2.5 S58 8, 50 13', I, 3) };
+      }
+      var XMAS_BALLS = ['ballStripes', 'ballZigzag', 'ballStar', 'ballDots', 'ballSmiley'];
+      var xmasBag = [];
+      function nextXmas() {
+        if (!xmasBag.length) {
+          // one whole snowman plus as many Christmas balls, shuffled, so it never runs lopsided
+          xmasBag = ['head', 'body', 'base', 'hat', 'carrot', 'branch', 'branch', 'scarf'].concat(XMAS_BALLS, pick(XMAS_BALLS), pick(XMAS_BALLS));
+          for (var i = xmasBag.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = xmasBag[i]; xmasBag[i] = xmasBag[j]; xmasBag[j] = t;
+          }
+        }
+        return xmasBag.pop();
+      }
+      function dropXmas(xl, kind) {
+        getPhysics().then(function (P) {
+          if (P.items.length >= capFor()) return;
+          var M = P.M, p = xmasPiece(kind || nextXmas());
+          var s = xl ? Math.max(210, Math.min(innerWidth * 0.42, innerHeight * 0.58, 520)) : Math.max(84, Math.min(innerWidth * 0.14, 190));
+          var k = s * p.size / 100, w = p.w * k, h = p.h * k;
+          var parts = p.hit.map(function (q) {
+            if (q[0] === 'c') return M.Bodies.circle(q[1] * k, q[2] * k, q[3] * k);
+            if (q[0] === 'r') return M.Bodies.rectangle(q[1] * k, q[2] * k, q[3] * k, q[4] * k, { angle: q[5] });
+            var v = q.slice(1).map(function (a) { return { x: a[0] * k, y: a[1] * k }; }), c = M.Vertices.centre(v);
+            return M.Bodies.fromVertices(c.x, c.y, [v]);
+          });
+          var opts = { restitution: 0.15, friction: 0.6 };
+          var body = parts.length > 1 ? M.Body.create(Object.assign({ parts: parts }, opts)) : M.Body.set(parts[0], opts) || parts[0];
+          var ox = body.position.x, oy = body.position.y; // center of mass, on the drawing
+          M.Body.setPosition(body, { x: innerWidth / 2 + (Math.random() - 0.5) * Math.max(0, innerWidth - w), y: -Math.max(w, h) * (0.8 + Math.random() * 0.6) });
+          P.add(body, wrapEl(shapeSvg(w, h, '<rect width="' + w + '" height="' + h + '" fill="none"/><g transform="scale(' + k + ')">' + p.art + '</g>')), ox, oy);
+          M.Body.setAngle(body, p.upright ? (Math.random() - 0.5) * 0.7 : Math.random() * Math.PI * 2);
+          M.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.06);
+        });
       }
       function wrapEl(svg) {
         var el = document.createElement('div');
@@ -1021,7 +1122,7 @@
       }
 
       // Preload what this visit's mode needs so the first click is instant
-      if (/^(letters|shapes|mix)/.test(mode)) getPhysics().catch(function () {});
+      if (/^(letters|shapes|mix|christmas)/.test(mode)) getPhysics().catch(function () {});
       if (mode === 'faces3d') getThree().catch(function () {});
       if (/3d$/.test(mode) && mode !== 'faces3d') getFall3d().catch(function () {});
 
@@ -1043,13 +1144,19 @@
           if (mode === 'letters') dropLetters(xl);
           else if (mode === 'shapes') { dropShape(xl); if (clicks === 1 && !xl) { dropShape(xl); dropShape(xl); } }
           else dropMix(xl);
+        } else if (mode === 'christmas') {
+          applyTheme();
+          if (clicks === 1) (xl ? ['head', 'hat'] : ['body', 'head', 'hat', 'ballStar', 'ballZigzag']).forEach(function (kind, i) {
+            setTimeout(function () { dropXmas(xl, kind); }, i * 110);
+          });
+          else { dropXmas(xl); if (!xl) dropXmas(xl); }
         } else if (mode === 'letters3d' || mode === 'shapes3d') {
           applyTheme();
           getFall3d().then(function (F) {
             var cap = mode === 'letters3d' ? (xl ? 10 : 32) : (xl ? 7 : 26);
             if (F.count() >= cap) return;
             if (mode === 'letters3d') {
-              var chars = xl ? [LETTERS[(clicks - 1) * 2 % 8], LETTERS[((clicks - 1) * 2 + 1) % 8]] : LETTERS;
+              var chars = xl ? [LETTERS[(clicks - 1) * 2 % LETTERS.length], LETTERS[((clicks - 1) * 2 + 1) % LETTERS.length]] : LETTERS;
               chars.forEach(function (ch, i) { setTimeout(function () { F.letter(ch, xl); }, i * 80); });
             } else {
               F.shape(xl); if (clicks === 1 && !xl) { F.shape(false); F.shape(false); }
@@ -1079,7 +1186,7 @@
 
       // Stay long enough (75s) and the next click switches to a 3D mode
       var upgrade3d = false;
-      if (!/3d$/.test(mode) || mode === 'faces3d') {
+      if (mode !== 'christmas' && (!/3d$/.test(mode) || mode === 'faces3d')) {
         setTimeout(function () {
           if (done) return;
           upgrade3d = true;
@@ -1093,7 +1200,7 @@
         locked = false;
         setBlue(false);
         clearBouncers();
-        mode = pick(RARE3D);
+        mode = holiday === 'newyear' ? 'letters3d' : pick(RARE3D);
         document.documentElement.setAttribute('data-mode', mode + '-' + palette + (xl ? '-xl' : '') + '-unlocked');
       }
 
